@@ -1,4 +1,12 @@
 // g++ -std=c++17 -g main.cc -larchive -o heresy-backuper
+#include <cstdlib>
+#include <getopt.h>
+#include <error.h>
+#include <cmath>
+#include <sys/stat.h>
+#include <climits>
+#include <cstdio>
+#include <cerrno>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -7,9 +15,25 @@
 #include <fstream>
 #include <optional>
 
-#include <CLI/CLI.hpp>
 #include <archive.h>
 #include <archive_entry.h>
+
+constexpr char version[] = "1.0.0";
+
+enum {
+  IGNORE_DAYS_OPTION = CHAR_MAX + 1,
+  DEBUG_OPTION,
+  HELP_OPTION,
+  VERSION_OPTION
+};
+
+static struct option const long_options[] = {
+  {"ignore-days", no_argument, nullptr, IGNORE_DAYS_OPTION},
+  {"debug",       no_argument, nullptr, DEBUG_OPTION},
+  {"help",        no_argument, nullptr, HELP_OPTION},
+  {"version",     no_argument, nullptr, VERSION_OPTION},
+  {nullptr, 0, nullptr, 0}
+};
 
 constexpr std::string_view output_hbar =
   "--------------------------------------------------------------------------------";
@@ -19,46 +43,84 @@ bool ignore_days = false;
 bool debug = false;
 
 std::string get_current_date();
-bool make_tar (const std::filesystem::path& directory,
+bool make_tar (const std::filesystem::path& source_directory,
                const std::filesystem::path& archive_path);
-
 bool hasRecentBackup (const std::filesystem::path& directory);
 std::optional<std::filesystem::path> findNewestBackup (const std::filesystem::path& directory);
+static void check_directory(char const *dir);
+
+[[noreturn]] static void
+usage (int status)
+{
+  if (status != EXIT_SUCCESS) {
+    std::fprintf(stderr, "Try '%s --help' for more information.\n",
+                 program_invocation_name);
+  }
+  else {
+    std::printf("Usage: %s [OPTION]... SOURCE DEST\n",
+                program_invocation_name);
+    std::fputs("Back up the SOURCE directory into a tar archive in DEST.\n"
+               "\n",
+               stdout);
+    std::printf("      --ignore-days     ignore backup age of %d days and "
+                "make a backup\n",
+                maxAgeDays);
+    std::fputs( "      --debug           print more information to the output\n"
+                "      --help            display this help and exit\n"
+                "      --version         output version information and exit\n",
+                stdout);
+  }
+
+  std::exit(status);
+}
 
 int main (int argc, char** argv)
 {
-  CLI::App app {
-    "Small app to back up a directory into a dated tar archive."
-  };
-  app.set_version_flag("-v, --version", "1.0.0");
+  int option_id;
+  while ((option_id = getopt_long(argc, argv, "", long_options, nullptr)) != -1) {
+    switch (option_id) {
+    case IGNORE_DAYS_OPTION:
+      ignore_days = true;
+      break;
+    case DEBUG_OPTION:
+      debug = true;
+      break;
+    case HELP_OPTION:
+      usage(EXIT_SUCCESS);
+    case VERSION_OPTION:
+      std::printf("heresy-backuper %s\n", version);
+      return EXIT_SUCCESS;
+    default:
+      usage(EXIT_FAILURE);
+    }
+  }
 
-  std::filesystem::path target_directory;
-  std::filesystem::path destination_directory;
+  int n_operands = argc - optind;
+  if (n_operands < 1) {
+    error(0, 0, "missing operand");
+    usage(EXIT_FAILURE);
+  }
+  if (n_operands < 2) {
+    error(0, 0, "missing destination directory operand after '%s'",
+          argv[optind]);
+    usage(EXIT_FAILURE);
+  }
+  if (n_operands > 2) {
+    error(0, 0, "extra operand '%s'", argv[optind + 2]);
+    usage(EXIT_FAILURE);
+  }
 
-  app.add_option("-t,--target-directory",
-                 target_directory,
-                 "directory to back up")
-    ->required()
-    ->check(CLI::ExistingDirectory);
-  app.add_option("-d,--destination-directory",
-                 destination_directory,
-                 "directory that will store the backup")
-    ->required()
-    ->check(CLI::ExistingDirectory);
-  app.add_flag("-i,--ignore-days",
-               ignore_days,
-               "ignore max days between two backups");
-  app.add_flag("-D,--debug",
-               debug,
-               "print more information to the output");
+  check_directory(argv[optind]);
+  check_directory(argv[optind + 1]);
 
-  CLI11_PARSE(app, argc, argv);
+  std::filesystem::path source_directory = argv[optind];
+  std::filesystem::path destination_directory = argv[optind + 1];
 
   if (debug) {
     std::cout << std::boolalpha;
     std::cout << output_hbar << '\n';
     std::cout << "app arguments:" << '\n';
-    std::cout << "target directory: " << target_directory.string() << '\n';
+    std::cout << "source directory: " << source_directory.string() << '\n';
     std::cout << "destination directory: " << destination_directory.string() << '\n';
     std::cout << "ignore max days between two backups: " << ignore_days << '\n';
     std::cout << "max age before the new backup (days): " << maxAgeDays << '\n';
@@ -87,10 +149,11 @@ int main (int argc, char** argv)
     std::cout << "max age before the new backup (days): " << maxAgeDays << '\n';
     std::cout << "the last backup is fresh: " << newestBackup << '\n';
 
-    return 0;
+    return EXIT_SUCCESS;
   }
   
-  return make_tar(target_directory, result_archive_path);
+  return make_tar(source_directory, result_archive_path)
+    ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 std::string
@@ -107,7 +170,7 @@ get_current_date ()
 }
 
 bool
-make_tar (const std::filesystem::path& directory,
+make_tar (const std::filesystem::path& source_directory,
           const std::filesystem::path& archive_path)
 {
   archive* out = archive_write_new();
@@ -119,7 +182,8 @@ make_tar (const std::filesystem::path& directory,
   if (!ok) std::cerr << archive_error_string(out) << '\n';
 
   std::error_code error_code;
-  std::filesystem::recursive_directory_iterator iterator(directory, error_code);
+  std::filesystem::recursive_directory_iterator iterator(source_directory,
+                                                         error_code);
   std::filesystem::recursive_directory_iterator end;
 
   for (; ok && iterator != end; iterator.increment(error_code)) {
@@ -135,7 +199,7 @@ make_tar (const std::filesystem::path& directory,
     archive_entry* entry = archive_entry_new();
     archive_entry_copy_sourcepath(entry, iterator->path().string().c_str());
     archive_entry_set_pathname(entry,
-                               std::filesystem::relative(iterator->path(),directory).generic_string().c_str());
+                               std::filesystem::relative(iterator->path(), source_directory).generic_string().c_str());
     if (archive_read_disk_entry_from_file(disk, entry, -1, nullptr) < ARCHIVE_WARN) {
       std::cerr << archive_error_string(disk) << '\n';
       archive_entry_free(entry);
@@ -267,4 +331,18 @@ findNewestBackup (const std::filesystem::path& directory)
   }
 
   return newest;
+}
+
+static void
+check_directory (char const *dir)
+{
+  struct stat st;
+
+  if (stat(dir, &st) != 0) {
+    error(EXIT_FAILURE, errno, "cannot access '%s'", dir);
+  }
+
+  if (!S_ISDIR(st.st_mode)) {
+    error(EXIT_FAILURE, ENOTDIR, "'%s'", dir);
+  }
 }

@@ -3,7 +3,6 @@
              (guix build-system gnu)
              ((guix licenses) #:prefix license:)
              (gnu packages backup)
-             (gnu packages cpp)
              ((heresy lib) #:prefix heresy:))
 
 (package
@@ -28,7 +27,6 @@
         (replace 'install
           (lambda _
             (install-file "heresy-backuper" (string-append #$output "/bin")))))))
-  (native-inputs (list cli11))
   (inputs (list libarchive))
   (home-page "")
   (synopsis "")
