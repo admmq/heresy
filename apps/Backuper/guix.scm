@@ -3,6 +3,7 @@
              (guix build-system gnu)
              ((guix licenses) #:prefix license:)
              (gnu packages backup)
+             (gnu packages bash)
              ((heresy lib) #:prefix heresy:))
 
 (package
@@ -14,19 +15,11 @@
   (build-system gnu-build-system)
   (arguments
    (list
-    #:tests? #f
+    #:make-flags #~(list (string-append "PREFIX=" #$output))
     #:phases
     #~(modify-phases %standard-phases
-        (delete 'configure)
-        (replace 'build
-          (lambda _
-            (invoke "g++"
-                    "-std=c++17" "-O2" "main.cc"
-                    "-larchive"
-                    "-o" "heresy-backuper")))
-        (replace 'install
-          (lambda _
-            (install-file "heresy-backuper" (string-append #$output "/bin")))))))
+        (delete 'configure))))
+  (native-inputs (list bats))
   (inputs (list libarchive))
   (home-page "")
   (synopsis "")
