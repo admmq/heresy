@@ -14,7 +14,6 @@
   #:use-module (gnu packages bash)
   #:use-module (gnu packages python-build)
   #:use-module (gnu packages haskell-xyz)
-  #:use-module (gnu packages cpp)
   #:use-module (guix gexp)
   #:use-module (guix packages)
   #:use-module (guix git-download)
@@ -84,40 +83,9 @@ installation ISO image or DVD.  It supports Windows Vista and later, both
 legacy PC (BIOS) and UEFI booting, and FAT32 or NTFS target file systems.")
       (license license:gpl3+))))
 
-(define-public heresy-backuper-py
-  (let ((revision "0")
-        (commit "0c1e899db672f26f882809c89195ed5127b83f57"))
-    (package
-      (name "heresy-backuper-py")
-      (version (git-version "0.0.1" revision commit))
-      (source
-       (origin
-         (method git-fetch)
-         (uri (git-reference
-               (url "https://github.com/admmq/heresy")
-               (commit commit)))
-         (file-name (git-file-name name version))
-         (sha256
-          (base32 "14m36lpm02vqx371wg9dvknrvvaj5f4imrb27mx8ggymcsgi8k3p"))))
-      (build-system pyproject-build-system)
-      (arguments (list
-                  #:test-flags
-                  #~(list "discover" "-s" "tests")
-
-                  #:phases
-                  #~(modify-phases %standard-phases
-                      (add-after 'unpack 'chdir
-                        (lambda _
-                          (chdir "apps/Backuper"))))))
-      (native-inputs (list python-setuptools python-wheel))
-      (home-page "https://github.com/admmq/heresy")
-      (synopsis "my backup utility")
-      (description "my backup utility")
-      (license license:wtfpl2))))
-
 (define-public heresy-backuper
   (let ((revision "0")
-        (commit "fe8557de22887d46c02fe720d5cc2ca31218775a"))
+        (commit "96b5f0ea0a59e8c7f642e1392b7092df91b1a27b"))
     (package
       (name "heresy-backuper")
       (version "1.0.0")
@@ -129,27 +97,18 @@ legacy PC (BIOS) and UEFI booting, and FAT32 or NTFS target file systems.")
                (commit commit)))
          (file-name (git-file-name name version))
          (sha256
-          (base32 "13jqgsm03029grp17n57x4jcrbgwiyqns6cy0ikxxviz23lirrnp"))))
+          (base32 "0i3s4wp77s0rx7qj45clfw6fkkgbjqg768d5ybbymml16g6vlcz1"))))
       (build-system gnu-build-system)
       (arguments
        (list
-        #:tests? #f
+        #:make-flags #~(list (string-append "PREFIX=" #$output))
         #:phases
         #~(modify-phases %standard-phases
-            (add-after 'unpack 'chdir
-              (lambda _
-                (chdir "apps/Backuper")))
             (delete 'configure)
-            (replace 'build
-              (lambda _
-                (invoke "g++"
-                        "-std=c++17" "-O2" "main.cc"
-                        "-larchive"
-                        "-o" "heresy-backuper")))
-            (replace 'install
-              (lambda _
-                (install-file "heresy-backuper" (string-append #$output "/bin")))))))
-      (native-inputs (list cli11))
+            (add-after 'unpack 'chdir
+             (lambda _
+               (chdir "apps/Backuper"))))))
+      (native-inputs (list bats))
       (inputs (list libarchive))
       (home-page "https://github.com/admmq/heresy")
       (synopsis "my backup utility")
