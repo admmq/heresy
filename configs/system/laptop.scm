@@ -3,6 +3,7 @@
              (nongnu system linux-initrd)
              ((heresy vars) #:prefix heresy:)
              ((heresy srvcs system) #:prefix heresy:)
+             ((heresy srvcs guix-ld) #:prefix heresy:)
              ((heresy pkgs emacs) #:prefix heresy:)
              ((heresy pkgs linux) #:prefix heresy:)
              ((heresy pkgs waymacs) #:prefix heresy:)
@@ -10,7 +11,9 @@
 
 (use-service-modules desktop xorg)
 (use-package-modules linux bootloaders certs window-management
-                     gnome emacs emacs-xyz games password-utils)
+                     gnome emacs emacs-xyz games password-utils
+                     fontutils gl glib pulseaudio sdl vulkan xdisorg
+                     xorg nss gtk cups xml)
 
 (operating-system
   (host-name "grimoire")
@@ -70,6 +73,19 @@
   (services (append (list (service bluetooth-service-type)
                           (udev-rules-service 'steam-devices steam-devices-udev-rules)
                           (service gnome-desktop-service-type)
+                          (service heresy:guix-ld-service-type
+                                   (heresy:guix-ld-configuration
+                                    (libraries
+                                     (cons*
+                                      ;; Graphical programs: X11, GL, sound, fonts.
+                                      alsa-lib dbus fontconfig freetype glib mesa pulseaudio
+                                      libx11 libxcb libxcomposite libxcursor libxdamage libxext
+                                      libxfixes libxi libxkbcommon libxkbfile libxrandr
+                                      libxrender libxtst
+                                      ;; Electron programs, such as VSCode.
+                                      at-spi2-core cairo cups eudev expat gtk+ pango
+                                      libsecret nspr (list nss "out")
+                                      heresy:%guix-ld-default-libraries))))
                           (service screen-locker-service-type
                                    (screen-locker-configuration
                                     (name "swaylock")
