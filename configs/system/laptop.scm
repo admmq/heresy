@@ -29,7 +29,7 @@
 
   (mapped-devices
    (list (mapped-device
-          (source (uuid "cef010a5-45ea-446a-9855-f3e4503c50d4"))
+          (source (uuid "773ddc87-11d9-45a5-bb5f-5e76bce0a28f"))
           (target "cryptroot")
           (type luks-device-mapping))))
 
@@ -51,12 +51,6 @@
   (users (cons* (user-account
                  (name "user")
                  (comment "λ")
-                 (group "users")
-                 (supplementary-groups '("wheel" "netdev"
-                                         "audio" "video")))
-                (user-account
-                 (name "storage")
-                 (comment "undefined")
                  (group "users")
                  (supplementary-groups '("wheel" "netdev"
                                          "audio" "video")))
