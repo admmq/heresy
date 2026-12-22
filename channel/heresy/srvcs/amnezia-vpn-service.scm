@@ -31,7 +31,7 @@
    (name 'amnezia-vpn)
    (extensions
     (list (service-extension shepherd-root-service-type
-                              amnezia-vpn-shepherd-services)))
+                             amnezia-vpn-shepherd-services)))
    (default-value (amnezia-vpn-configuration))
    (description
     "Run the Amnezia VPN client's privileged helper service

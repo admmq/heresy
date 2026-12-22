@@ -151,18 +151,6 @@ by Hysteria and Xray-core).")
        (sha256
         (base32 "1yng724l5fav5birq582lppxak7g7lna39y1623dy5firigdxg40"))))))
 
-(define-public go-github-com-amnezia-vpn-amneziawg-go/heresy
-  (package/inherit go-github-com-amnezia-vpn-amneziawg-go
-    (arguments
-     (substitute-keyword-arguments
-         (package-arguments go-github-com-amnezia-vpn-amneziawg-go)
-       ((#:test-flags flags #~'())
-        ;; TestAWGDevicePing is flaky: both test devices share global
-        ;; message-type state set from randomized header ranges, so the
-        ;; first data packet is regularly dropped as "unknown type" (it
-        ;; failed 4 out of 6 runs locally).
-        #~(cons* "-skip" "TestAWGDevicePing" #$flags))))))
-
 (define-public go-github-com-xtls-xray-core
   (package
     (name "go-github-com-xtls-xray-core")
@@ -210,7 +198,7 @@ by Hysteria and Xray-core).")
       #:skip-build? #t
       #:tests? #f))
     (propagated-inputs
-     (list go-github-com-amnezia-vpn-amneziawg-go/heresy
+     (list go-github-com-amnezia-vpn-amneziawg-go
            go-github-com-andybalholm-brotli
            go-github-com-apernet-quic-go
            go-github-com-cloudflare-circl
