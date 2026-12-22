@@ -62,7 +62,7 @@
 
     (packages (append (list
                        waymacs
-                       emacs emacs-exwm emacs-desktop-environment
+                       emacs emacs-desktop-environment
                        emacs-magit emacs-pdf-tools
                        heresy:emacs-stuff)
                       %base-packages))

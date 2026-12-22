@@ -23,7 +23,7 @@
     (file-name-directory (or (macroexp-file-name) buffer-file-name))
     "Directory containing stuff.el.")
 
-  (defconst stuff-modules '("packages" "config" "exwm")
+  (defconst stuff-modules '("packages" "config")
     "Modules in src/, loaded in this order.")
 
   (defun stuff-tangle-module (module)
@@ -42,7 +42,6 @@
 
 (require 'stuff/packages (expand-file-name "src/packages" stuff-directory))
 (require 'stuff/config (expand-file-name "src/config" stuff-directory))
-(require 'stuff/exwm (expand-file-name "src/exwm" stuff-directory))
 
 (provide 'stuff)
 
