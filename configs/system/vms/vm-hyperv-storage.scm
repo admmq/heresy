@@ -66,7 +66,7 @@
 
                   (simple-service 'backuper mcron-service-type
                                   (list #~(job "0 * * * *"
-                                               (string-append "Backuper"
+                                               (string-append "heresy-backuper"
                                                               " /storage"
                                                               " /root"))))
 
