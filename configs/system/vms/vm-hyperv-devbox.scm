@@ -4,6 +4,7 @@
              (gnu services mcron)
              (gnu packages java)
              (gnu packages cryptsetup)
+             ((gnu packages base) #:select (glibc))
              ((heresy srvcs system) #:prefix heresy:)
              ((heresy srvcs guix-ld) #:prefix heresy:)
              ((heresy pkgs utils) #:prefix heresy:))
@@ -27,9 +28,12 @@
 
  (mapped-devices
   (list (mapped-device
-          (source (uuid "bcf7159e-2dda-4672-bb47-93f7c406d2b3"))
+          (source (uuid "ce17529d-4c51-4f38-9064-48d0261f4746"))
           (target "cryptroot")
           (type luks-device-mapping))))
+
+ (swap-devices (list (swap-space
+                       (target "/swapfile"))))
 
  (file-systems (append
                 (list (file-system
@@ -52,6 +56,7 @@
 
  (packages (append
             (list cryptsetup
+                  glibc
                   heresy:heresy-backuper)
             %base-packages))
 
@@ -72,6 +77,11 @@
                               at-spi2-core cairo cups eudev expat gtk+ pango
                               libsecret nspr (list nss "out")
                               heresy:%guix-ld-default-libraries))))
+
+                  ;; VS Code Server looks for libstdc++ here.
+                  (extra-special-file "/usr/lib64/libstdc++.so.6"
+                                      (string-append heresy:%guix-ld-profile-directory
+                                                     "/libstdc++.so.6"))
 
                   ;; Allow desktop users to also mount NTFS and NFS file systems
                   ;; without root.

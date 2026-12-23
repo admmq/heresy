@@ -27,6 +27,9 @@
           (target "cryptroot")
           (type luks-device-mapping))))
 
+ (swap-devices (list (swap-space
+                       (target "/swapfile"))))
+
  (file-systems (append
                 (list (file-system
                         (device (file-system-label "ROOT"))
