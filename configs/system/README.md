@@ -10,13 +10,24 @@ Check the disk:
 lsblk -f
 ```
 
+of
+
+```sh
+blkid
+```
+
 This will return UUIDs.
 
-Format the EFI partition and encrypt the second one (it's uuid is
-709238c7-4c27-4ed0-b069-a1479ee154f5):
+Format the EFI partition
 
 ```sh
 mkfs.fat -F 32 -n BOOT /dev/nvme0n1p1
+```
+
+Encrypt the second one (it's uuid is
+709238c7-4c27-4ed0-b069-a1479ee154f5):
+
+```sh
 cryptsetup luksFormat --type luks2 --pbkdf pbkdf2 \
   --uuid 709238c7-4c27-4ed0-b069-a1479ee154f5 /dev/nvme0n1p2
 ```
