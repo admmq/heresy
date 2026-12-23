@@ -21,11 +21,18 @@
               (bootloader grub-efi-bootloader)
               (targets '("/boot/efi"))))
 
+ (mapped-devices
+  (list (mapped-device
+          (source (uuid "bcf7159e-2dda-4672-bb47-93f7c406d2b3"))
+          (target "cryptroot")
+          (type luks-device-mapping))))
+
  (file-systems (append
                 (list (file-system
-                       (device (file-system-label "ROOT"))
-                       (mount-point "/")
-                       (type "ext4"))
+                        (device (file-system-label "ROOT"))
+                        (mount-point "/")
+                        (type "ext4")
+                        (dependencies mapped-devices))
                       (file-system
                        (device (file-system-label "BOOT"))
                        (mount-point "/boot/efi")
